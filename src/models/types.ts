@@ -181,6 +181,7 @@ export interface DeadBlockResult {
   Hd: number;
   Vd: number;
   Rd: number;
+  cableTension: number;  // kN - applied cable / backstay tension
   cableAngle: number;
   blockWeight: number;
   slidingFS: number | null;

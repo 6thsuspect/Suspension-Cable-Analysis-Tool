@@ -188,6 +188,7 @@ const AnchorCard: React.FC<{ title: string; result: DeadBlockResult | null }> = 
       <ResultRow label="Horizontal H_D" value={result.Hd} unit="kN" highlight />
       <ResultRow label="Vertical V_D" value={result.Vd} unit="kN" highlight />
       <ResultRow label="Resultant R_D" value={result.Rd} unit="kN" highlight />
+      <ResultRow label="Applied Tension T" value={result.cableTension} unit="kN" />
       <ResultRow label="Cable Angle" value={result.cableAngle} unit="°" />
       <ResultRow label="Block Weight" value={result.blockWeight} unit="kN" />
       <div className="mt-1 border-t border-slate-100 pt-1">

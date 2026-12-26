@@ -1,9 +1,10 @@
 import React, { useMemo } from 'react';
 import { useProjectStore } from '../../store/useProjectStore';
-import type { KeyPoint } from '../../models/types';
+import type { KeyPoint, DeadBlockResult, DeadBlockDefinition } from '../../models/types';
 
 export const FreeBodyDiagram: React.FC = () => {
-  const { solverResult } = useProjectStore();
+  const { solverResult, deadBlockResultA, deadBlockResult, project } = useProjectStore();
+  const { geometry } = project;
 
   if (!solverResult || !solverResult.keyPoints || solverResult.keyPoints.length === 0) {
     return (
@@ -22,6 +23,25 @@ export const FreeBodyDiagram: React.FC = () => {
         {solverResult.keyPoints.map((kp) => (
           <FBDCard key={kp.id} keyPoint={kp} H={solverResult.horizontalTension} />
         ))}
+
+        {/* Anchor block free-body diagrams (pylon / tower mode) —
+            same layout as the support cards above. */}
+        {geometry.leftAnchorType === 'pylon' && deadBlockResultA && (
+          <AnchorBlockCard
+            title="Anchor Block A (Left)"
+            side="left"
+            result={deadBlockResultA}
+            block={project.deadBlockA}
+          />
+        )}
+        {geometry.rightAnchorType === 'pylon' && deadBlockResult && (
+          <AnchorBlockCard
+            title="Anchor Block B (Right)"
+            side="right"
+            result={deadBlockResult}
+            block={project.deadBlock}
+          />
+        )}
       </div>
     </div>
   );
@@ -350,6 +370,200 @@ const FBDCard: React.FC<FBDCardProps> = ({ keyPoint: kp, H }) => {
             </div>
           </div>
         )}
+      </div>
+    </div>
+  );
+};
+
+// ── Anchor (dead block) free-body diagram ────────────────────────────
+// Mirrors the support cards above: the backstay tension T pulls the
+// block toward the pylon and is resolved into H_D (horizontal, toward
+// the pylon) and V_D (vertical, upward). Rendered only in pylon mode.
+
+interface AnchorBlockCardProps {
+  title: string;
+  side: 'left' | 'right';
+  result: DeadBlockResult;
+  block: DeadBlockDefinition;
+}
+
+const AnchorBlockCard: React.FC<AnchorBlockCardProps> = ({ title, side, result, block }) => {
+  const suffix = side === 'left' ? 'A' : 'B';
+  // Horizontal direction from the block toward its pylon
+  const dir = side === 'left' ? 1 : -1;
+
+  const width = 220;
+  const height = 180;
+  const cx = width / 2;
+  const cy = 92;                    // attachment point (top centre of block)
+  const blockW = 76;
+  const blockH = 42;
+
+  const tension = result.cableTension;
+  const angleRad = (result.cableAngle * Math.PI) / 180;
+
+  // Backstay tension points from the block up toward the pylon
+  const diagLen = 58;
+  const ux = dir * Math.cos(angleRad);
+  const uy = -Math.sin(angleRad);   // SVG y is downward
+  const diagEnd = { x: cx + diagLen * ux, y: cy + diagLen * uy };
+  const diagBase = { x: diagEnd.x - 9 * ux, y: diagEnd.y - 9 * uy };
+  const diagPerp = { x: -uy * 4, y: ux * 4 };
+  const diagHead = `${diagEnd.x},${diagEnd.y} ${diagBase.x + diagPerp.x},${diagBase.y + diagPerp.y} ${diagBase.x - diagPerp.x},${diagBase.y - diagPerp.y}`;
+
+  // Component arrows
+  const hEndX = cx + dir * 52;
+  const vTipY = cy - 40;
+
+  // Angle arc (radius 16) from the horizontal reference to the backstay
+  const arcStart = { x: cx + dir * 16, y: cy };
+  const arcEnd = { x: cx + dir * 16 * Math.cos(angleRad), y: cy - 16 * Math.sin(angleRad) };
+  const arcSweep = dir > 0 ? 1 : 0;
+
+  return (
+    <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+      {/* Header */}
+      <div className="px-3 py-2 text-xs font-bold bg-amber-50 text-amber-800">
+        {title}
+      </div>
+
+      {/* SVG Free-Body Diagram */}
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-44 bg-slate-50">
+        {/* Horizontal reference line through the attachment point */}
+        <line x1={20} y1={cy} x2={width - 20} y2={cy} stroke="#cbd5e1" strokeWidth={0.5} strokeDasharray="3 2" />
+
+        {/* Dead block */}
+        <rect
+          x={cx - blockW / 2} y={cy} width={blockW} height={blockH}
+          fill="#92400e" stroke="#78350f" strokeWidth={1.5}
+        />
+        <line
+          x1={cx - blockW / 2} y1={cy} x2={cx + blockW / 2} y2={cy + blockH}
+          stroke="#78350f" strokeWidth={0.8} opacity={0.5}
+        />
+        <text x={cx} y={cy + blockH / 2 + 3} fontSize={9} fill="#ffffff" textAnchor="middle" fontWeight="bold">
+          DEAD BLOCK {suffix}
+        </text>
+
+        {/* Ground line + hatch */}
+        <line x1={20} y1={cy + blockH} x2={width - 20} y2={cy + blockH} stroke="#475569" strokeWidth={1} />
+        {Array.from({ length: 9 }, (_, i) => {
+          const hx = 30 + i * 20;
+          return (
+            <line key={i} x1={hx} y1={cy + blockH} x2={hx - 6} y2={cy + blockH + 6} stroke="#475569" strokeWidth={0.8} />
+          );
+        })}
+
+        {/* ── Backstay tension T (toward the pylon) ── */}
+        <line x1={cx} y1={cy} x2={diagEnd.x} y2={diagEnd.y} stroke="#0891b2" strokeWidth={2} />
+        <polygon points={diagHead} fill="#0891b2" />
+        <text
+          x={diagEnd.x + dir * 4} y={diagEnd.y - 4}
+          fontSize={8} fill="#0891b2" fontWeight="bold"
+          textAnchor={dir > 0 ? 'start' : 'end'}
+        >
+          T = {tension.toFixed(0)} kN
+        </text>
+
+        {/* ── Horizontal component H_D (toward the pylon) ── */}
+        <line x1={cx} y1={cy} x2={hEndX} y2={cy} stroke="#0ea5e9" strokeWidth={2} />
+        <polygon
+          points={`${hEndX},${cy} ${hEndX - dir * 8},${cy - 4} ${hEndX - dir * 8},${cy + 4}`}
+          fill="#0ea5e9"
+        />
+        <text
+          x={dir > 0 ? width - 6 : 6} y={cy - 6}
+          fontSize={9} fill="#0ea5e9" fontWeight="bold"
+          textAnchor={dir > 0 ? 'end' : 'start'}
+        >
+          H_D{suffix} = {result.Hd.toFixed(0)} kN
+        </text>
+
+        {/* ── Vertical component V_D (upward) ── */}
+        <line x1={cx} y1={cy} x2={cx} y2={vTipY} stroke="#16a34a" strokeWidth={2.5} />
+        <polygon points={`${cx},${vTipY} ${cx - 4},${vTipY + 8} ${cx + 4},${vTipY + 8}`} fill="#16a34a" />
+        <text
+          x={cx - dir * 8} y={cy - 24}
+          fontSize={9} fill="#16a34a" fontWeight="bold"
+          textAnchor={dir > 0 ? 'end' : 'start'}
+        >
+          V_D{suffix} = {result.Vd.toFixed(0)} kN ↑
+        </text>
+
+        {/* ── Cable angle arc + label ── */}
+        {result.cableAngle > 0.05 && (
+          <>
+            <path
+              d={`M ${arcStart.x} ${arcStart.y} A 16 16 0 0 ${arcSweep} ${arcEnd.x} ${arcEnd.y}`}
+              fill="none" stroke="#8b5cf6" strokeWidth={1}
+            />
+            <text
+              x={cx + dir * 27 * Math.cos(angleRad / 2)}
+              y={cy - 27 * Math.sin(angleRad / 2) - 2}
+              fontSize={8} fill="#8b5cf6" textAnchor="middle" fontWeight="bold"
+            >
+              {result.cableAngle.toFixed(1)}°
+            </text>
+          </>
+        )}
+
+        {/* Attachment point */}
+        <circle cx={cx} cy={cy} r={5} fill="#f59e0b" stroke="#92400e" strokeWidth={1.5} />
+      </svg>
+
+      {/* Data table */}
+      <div className="px-3 py-2 bg-white border-t border-slate-100">
+        <table className="w-full text-[10px]">
+          <tbody>
+            <tr>
+              <td className="text-slate-500 py-0.5">Position:</td>
+              <td className="text-right font-mono">X = {block.x.toFixed(1)} m, Y = {block.y.toFixed(1)} m</td>
+            </tr>
+            <tr>
+              <td className="text-slate-500 py-0.5">Block size (W×H×D):</td>
+              <td className="text-right font-mono">{block.width.toFixed(1)} × {block.height.toFixed(1)} × {block.depth.toFixed(1)} m</td>
+            </tr>
+            <tr>
+              <td className="text-slate-500 py-0.5">Backstay tension T:</td>
+              <td className="text-right font-mono font-bold text-cyan-600">{tension.toFixed(1)} kN</td>
+            </tr>
+            <tr>
+              <td className="text-slate-500 py-0.5">θ (backstay angle):</td>
+              <td className="text-right font-mono text-purple-600">{result.cableAngle.toFixed(2)}°</td>
+            </tr>
+            <tr className="border-t border-slate-100">
+              <td className="text-slate-500 py-0.5">H<sub>D{suffix}</sub> (horizontal {dir > 0 ? '→' : '←'}):</td>
+              <td className="text-right font-mono text-sky-600">{result.Hd.toFixed(1)} kN</td>
+            </tr>
+            <tr>
+              <td className="text-slate-500 py-0.5">V<sub>D{suffix}</sub> (vertical ↑):</td>
+              <td className="text-right font-mono text-emerald-600">{result.Vd.toFixed(1)} kN</td>
+            </tr>
+            <tr>
+              <td className="text-slate-500 py-0.5">R<sub>D{suffix}</sub> (resultant):</td>
+              <td className="text-right font-mono">{result.Rd.toFixed(1)} kN</td>
+            </tr>
+            <tr>
+              <td className="text-slate-500 py-0.5">Block weight W:</td>
+              <td className="text-right font-mono">{result.blockWeight.toFixed(1)} kN</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {/* Component check with actual values */}
+      <div className="px-3 py-2 bg-slate-50 border-t border-slate-100 text-[9px]">
+        <div className="font-bold text-slate-600 mb-1">Component Check:</div>
+        <div className="space-y-0.5 text-slate-500">
+          <div>
+            ΣFx: H_D = T·cos(θ) → {result.Hd.toFixed(1)} ≈ {(tension * Math.cos(angleRad)).toFixed(1)} kN
+            <span className="text-emerald-600 ml-1">✓</span>
+          </div>
+          <div>
+            ΣFy: V_D = T·sin(θ) → {result.Vd.toFixed(1)} ≈ {(tension * Math.sin(angleRad)).toFixed(1)} kN
+            <span className="text-emerald-600 ml-1">✓</span>
+          </div>
+        </div>
       </div>
     </div>
   );

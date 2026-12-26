@@ -83,6 +83,7 @@ export function calculateDeadBlockForces(input: DeadBlockInput): {
       Hd,
       Vd,
       Rd,
+      cableTension,
       cableAngle,
       blockWeight,
       slidingFS,
