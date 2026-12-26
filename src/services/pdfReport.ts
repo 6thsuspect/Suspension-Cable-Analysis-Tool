@@ -651,12 +651,14 @@ export function generatePDFReport(
     }
     gap(2);
 
-    subHeading('Overturning Check');
+    subHeading('Overturning Check (moments about toe)');
     ln('  FS_OT  =  M_resisting  /  M_overturning', 4);
-    const Mres = db.blockWeight * blk.width / 2;
-    const Movr = db.Hd * blk.height + db.Vd * blk.width / 2;
-    ln('  M_resist  =  W x (width/2)  =  ' + fv(db.blockWeight, 1) + ' x ' + fv(blk.width / 2) + '  =  ' + fv(Mres, 1) + ' kNm', 4);
-    ln('  M_over    =  H_D x h + V_D x (w/2)  =  ' + fv(Movr, 1) + ' kNm', 4);
+    ln('  M_resist  =  W x (width/2)  =  ' + fv(db.blockWeight, 1) + ' x ' + fv(blk.width / 2) + '  =  ' + fv(db.resistingMoment, 1) + ' kNm', 4);
+    ln('  M_over    =  H_D x h + V_D x (width/2)', 4);
+    ln('            =  ' + fv(db.Hd, 1) + ' x ' + fv(blk.height) + ' + ' + fv(db.Vd, 1) + ' x ' + fv(blk.width / 2), 4);
+    ln('            =  ' + fv(db.overturningMomentHorizontal, 1) + ' + ' + fv(db.overturningMomentVertical, 1) + '  =  ' + fv(db.overturningMoment, 1) + ' kNm', 4);
+    ln('  Resultant from toe  x_toe  =  (M_resist - M_over) / (W - V_D)  =  ' + fv(db.resultantDistanceFromToe, 2) + ' m', 4);
+    ln('  Eccentricity  e  =  width/2 - x_toe  =  ' + fv(db.eccentricity, 2) + ' m', 4);
     if (db.overturningFS !== null) {
       resultBox('FS_overturning', fv(db.overturningFS, 2));
       passFailBox('Overturning FS ' + fv(db.overturningFS, 2) + ' >= 2.00', db.overturningFS >= 2.0);

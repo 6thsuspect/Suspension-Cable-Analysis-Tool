@@ -329,10 +329,11 @@ FS_overturning = M_resisting / M_overturning
 
 ### Bearing Pressure
 
-Net vertical force and eccentricity:
+Net vertical force, resultant location and eccentricity:
 ```
 N = W - V_D
-e = (M_overturning - M_resisting) / N
+x_toe = (M_resisting - M_overturning) / N   // resultant distance from toe into base
+e = (width/2) - x_toe                       // eccentricity from base centre, toward toe
 ```
 
 Bearing pressures (assuming linear distribution):

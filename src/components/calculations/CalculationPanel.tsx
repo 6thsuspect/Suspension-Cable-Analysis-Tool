@@ -68,6 +68,16 @@ export const CalculationPanel: React.FC = () => {
         'The pulley resultant force is the vector sum of cable tensions on both sides. This force is transferred to the pylon structure.',
       'Dead Block Horizontal Force':
         'The horizontal force on the dead block comes from the horizontal component of the cable tension in the backstay.',
+      'Dead Block Vertical Force':
+        'The vertical force on the dead block is the vertical component of the backstay tension. It acts upward at the top-centre attachment and reduces the effective weight pressing the block onto its base.',
+      'Dead Block Resisting Moment':
+        'Moments are taken about the toe — the bottom edge of the block on the pylon side. The block weight acts at mid-width, B/2 from the toe, producing the moment that resists overturning.',
+      'Dead Block Overturning Moment':
+        'The horizontal component acts at the top of the block, giving a moment H_D × h about the toe. The upward vertical component acts at mid-width, B/2 from the toe, adding a further overturning moment V_D × B/2.',
+      'Dead Block Overturning Factor of Safety':
+        'The overturning factor of safety is the resisting moment divided by the overturning moment about the toe. A value of at least 2.0 is commonly required.',
+      'Dead Block Resultant Location':
+        'This is the distance from the toe to the line of action of the ground reaction. A positive value means the resultant still acts within the base; a negative value means it falls outside and the block would overturn.',
     };
     return explanations[title] ?? null;
   };

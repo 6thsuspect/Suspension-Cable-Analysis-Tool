@@ -73,7 +73,7 @@ export function runEngineeringChecks(
       name: 'Anchor B Overturning FS',
       passed: otOk,
       value: `FS = ${deadBlockResult.overturningFS.toFixed(2)}`,
-      details: otOk ? 'FS ≥ 2.0 — Acceptable' : 'FS < 2.0 — Review required',
+      details: `M_R = ${deadBlockResult.resistingMoment.toFixed(1)} kNm, M_O = ${deadBlockResult.overturningMoment.toFixed(1)} kNm — ${otOk ? 'FS ≥ 2.0, Acceptable' : 'FS < 2.0, Review required'}`,
     });
   }
 
@@ -97,7 +97,7 @@ export function runEngineeringChecks(
       name: 'Anchor A Overturning FS',
       passed: otOk,
       value: `FS = ${deadBlockResultA.overturningFS.toFixed(2)}`,
-      details: otOk ? 'FS ≥ 2.0 — Acceptable' : 'FS < 2.0 — Review required',
+      details: `M_R = ${deadBlockResultA.resistingMoment.toFixed(1)} kNm, M_O = ${deadBlockResultA.overturningMoment.toFixed(1)} kNm — ${otOk ? 'FS ≥ 2.0, Acceptable' : 'FS < 2.0, Review required'}`,
     });
   }
 

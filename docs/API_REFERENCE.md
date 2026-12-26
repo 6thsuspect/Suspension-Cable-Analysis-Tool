@@ -148,10 +148,18 @@ interface DeadBlockResult {
   Hd: number;                    // kN - Horizontal force on block
   Vd: number;                    // kN - Vertical force on block
   Rd: number;                    // kN - Resultant force
+  cableTension: number;          // kN - Applied cable / backstay tension
   cableAngle: number;            // degrees - Cable angle at block
   blockWeight: number;           // kN - Weight of concrete block
   slidingFS: number | null;      // Factor of safety against sliding
   overturningFS: number | null;  // Factor of safety against overturning
+  resistingMoment: number;       // kNm - Restoring moment about toe [W x (width/2)]
+  overturningMoment: number;     // kNm - Total overturning moment about toe
+  overturningMomentHorizontal: number; // kNm - H_D x height
+  overturningMomentVertical: number;   // kNm - V_D x (width/2)
+  netVerticalForce: number;      // kN - W - V_D
+  resultantDistanceFromToe: number; // m - Ground resultant location from toe into base
+  eccentricity: number;          // m - Resultant eccentricity from base centre toward toe
   bearingPressureMax: number | null;  // kPa - Maximum bearing pressure
   bearingPressureMin: number | null;  // kPa - Minimum bearing pressure
 }
@@ -432,11 +440,14 @@ W = width × height × depth × γ_concrete
 FS_sliding = (W - V_D) × μ / H_D
 ```
 
-**Overturning Factor of Safety**:
+**Overturning Factor of Safety** (moments about the toe, the bottom edge on
+the pylon side; the cable/backstay attaches at the top-centre of the block):
 ```
 M_resisting = W × (width/2)
 M_overturning = H_D × height + V_D × (width/2)
 FS_overturning = M_resisting / M_overturning
+x_toe = (M_resisting - M_overturning) / (W - V_D)   // resultant location from toe
+e = width/2 - x_toe                                 // eccentricity from base centre
 ```
 
 **Bearing Pressure**:

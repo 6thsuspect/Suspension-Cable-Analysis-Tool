@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useCallback, useRef, useEffect } from 'react';
 import { useProjectStore } from '../../store/useProjectStore';
+import type { DeadBlockDefinition, DeadBlockResult } from '../../models/types';
 
 interface TooltipInfo {
   x: number;
@@ -21,7 +22,7 @@ interface ViewState {
 }
 
 export const CableDiagram: React.FC = () => {
-  const { project, solverResult, diagramOptions, labelStyle, movePointLoad, toggleDiagramOption, updateLabelStyle } = useProjectStore();
+  const { project, solverResult, deadBlockResultA, deadBlockResult, diagramOptions, labelStyle, movePointLoad, toggleDiagramOption, updateLabelStyle } = useProjectStore();
   const { geometry, cable } = project;
   const activeLC = project.loadCases.find((l) => l.id === project.activeLoadCaseId);
 
@@ -231,6 +232,83 @@ export const CableDiagram: React.FC = () => {
     setDraggingLoad(null);
     setIsPanning(false);
   }, []);
+
+  // =====================================================================
+  // Anchor (dead block) force components — pylon / tower mode only.
+  // The backstay tension pulls the block toward the pylon, so it is
+  // resolved into a vertical component V_D (upward, green — same style
+  // as the support V arrows) and a horizontal component H_D (toward the
+  // pylon, cyan — same style as the support H arrows). Values come from
+  // the dead-block calculation: H_D = T·cosθ, V_D = T·sinθ.
+  // =====================================================================
+  const renderAnchorForces = (
+    side: 'left' | 'right',
+    block: DeadBlockDefinition,
+    result: DeadBlockResult | null
+  ) => {
+    const anchorType = side === 'left' ? geometry.leftAnchorType : geometry.rightAnchorType;
+    if (anchorType !== 'pylon' || !result || !diagramOptions.showForceArrows) return null;
+
+    const suffix = side === 'left' ? 'A' : 'B';
+    const pylonX = side === 'left' ? geometry.leftPylonX : geometry.rightPylonX;
+    // Direction from the block toward its pylon (world +x / −x)
+    const dir = pylonX >= block.x ? 1 : -1;
+
+    // Block top edge in SVG coordinates (world y is flipped)
+    const blockTopY = -block.y - block.height;
+
+    // Vertical component: same fixed-length green arrow as support V,
+    // placed just outside the block on the side away from the pylon.
+    const vX = block.x - dir * (block.width / 2 + labelStyle.labelOffset);
+    const vBaseY = blockTopY;
+    const vTipY = blockTopY - 6;
+
+    // Horizontal component: same fixed-length cyan arrow as support H,
+    // just above the block, pointing toward the pylon.
+    const hY = blockTopY - 2.5;
+    const hStartX = block.x - dir * (block.width / 2);
+    const hEndX = hStartX + dir * 6;
+
+    return (
+      <g key={`anchor-forces-${suffix}`}>
+        {/* V_D — vertical component of backstay tension (upward) */}
+        <line x1={vX} y1={vBaseY} x2={vX} y2={vTipY} stroke={labelStyle.reactionColor} strokeWidth={0.5} />
+        <polygon
+          points={`${vX},${vTipY} ${vX - 0.8},${vTipY + 2} ${vX + 0.8},${vTipY + 2}`}
+          fill={labelStyle.reactionColor}
+        />
+        {diagramOptions.showLabels && (
+          <text
+            x={vX - dir * 2}
+            y={(vBaseY + vTipY) / 2 + 0.6}
+            fontSize={labelStyle.fontSize * 0.9}
+            fill={labelStyle.reactionColor}
+            textAnchor={dir > 0 ? 'end' : 'start'}
+          >
+            V_D{suffix}={result.Vd.toFixed(0)} kN
+          </text>
+        )}
+
+        {/* H_D — horizontal component of backstay tension (toward pylon) */}
+        <line x1={hStartX} y1={hY} x2={hEndX} y2={hY} stroke="#0891b2" strokeWidth={0.4} />
+        <polygon
+          points={`${hEndX},${hY} ${hEndX - dir * 1.5},${hY - 0.7} ${hEndX - dir * 1.5},${hY + 0.7}`}
+          fill="#0891b2"
+        />
+        {diagramOptions.showLabels && (
+          <text
+            x={(hStartX + hEndX) / 2}
+            y={hY - 1.2}
+            fontSize={1.6}
+            fill="#0891b2"
+            textAnchor="middle"
+          >
+            H_D{suffix}={result.Hd.toFixed(0)} kN
+          </text>
+        )}
+      </g>
+    );
+  };
 
   const handleMouseLeave = useCallback(() => {
     setTooltip(null);
@@ -722,6 +800,10 @@ export const CableDiagram: React.FC = () => {
             )}
           </g>
         )}
+
+        {/* ====== Anchor block force components (pylon mode only) ====== */}
+        {renderAnchorForces('left', project.deadBlockA, deadBlockResultA)}
+        {renderAnchorForces('right', project.deadBlock, deadBlockResult)}
       </svg>
 
       {/* ====== Tooltip ====== */}

@@ -188,6 +188,7 @@ const AnchorCard: React.FC<{ title: string; result: DeadBlockResult | null }> = 
       <ResultRow label="Horizontal H_D" value={result.Hd} unit="kN" highlight />
       <ResultRow label="Vertical V_D" value={result.Vd} unit="kN" highlight />
       <ResultRow label="Resultant R_D" value={result.Rd} unit="kN" highlight />
+      <ResultRow label="Applied Tension T" value={result.cableTension} unit="kN" />
       <ResultRow label="Cable Angle" value={result.cableAngle} unit="°" />
       <ResultRow label="Block Weight" value={result.blockWeight} unit="kN" />
       <div className="mt-1 border-t border-slate-100 pt-1">
@@ -204,6 +205,13 @@ const AnchorCard: React.FC<{ title: string; result: DeadBlockResult | null }> = 
             <StatusBadge status={result.overturningFS >= 2.0 ? 'PASS' : 'FAIL'} />
           </>
         )}
+        <div className="text-[10px] text-slate-400 mt-1 mb-1">Overturning (about toe)</div>
+        <ResultRow label="Resisting Moment M_R" value={result.resistingMoment} unit="kNm" />
+        <ResultRow label="Overturning Moment M_O" value={result.overturningMoment} unit="kNm" />
+        <ResultRow label="↳ from H_D × h" value={result.overturningMomentHorizontal} unit="kNm" />
+        <ResultRow label="↳ from V_D × B/2" value={result.overturningMomentVertical} unit="kNm" />
+        <ResultRow label="Resultant from Toe" value={result.resultantDistanceFromToe} unit="m" />
+        <ResultRow label="Eccentricity e" value={result.eccentricity} unit="m" />
         {result.bearingPressureMax !== null && (
           <ResultRow label="Max Bearing Pressure" value={result.bearingPressureMax} unit="kPa" />
         )}
