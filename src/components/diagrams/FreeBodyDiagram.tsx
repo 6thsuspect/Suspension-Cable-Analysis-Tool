@@ -415,6 +415,10 @@ const AnchorBlockCard: React.FC<AnchorBlockCardProps> = ({ title, side, result, 
   const hEndX = cx + dir * 52;
   const vTipY = cy - 40;
 
+  // Toe = bottom edge on the pylon side; overturning moments are taken about it
+  const toeX = cx + dir * (blockW / 2);
+  const baseY = cy + blockH;
+
   // Angle arc (radius 16) from the horizontal reference to the backstay
   const arcStart = { x: cx + dir * 16, y: cy };
   const arcEnd = { x: cx + dir * 16 * Math.cos(angleRad), y: cy - 16 * Math.sin(angleRad) };
@@ -507,6 +511,16 @@ const AnchorBlockCard: React.FC<AnchorBlockCardProps> = ({ title, side, result, 
           </>
         )}
 
+        {/* Toe point (moment centre for overturning) */}
+        <circle cx={toeX} cy={baseY} r={3.5} fill="#f59e0b" stroke="#92400e" strokeWidth={1.2} />
+        <text
+          x={toeX + dir * 5} y={baseY + 16}
+          fontSize={8} fill="#92400e" fontWeight="bold"
+          textAnchor={dir > 0 ? 'start' : 'end'}
+        >
+          TOE
+        </text>
+
         {/* Attachment point */}
         <circle cx={cx} cy={cy} r={5} fill="#f59e0b" stroke="#92400e" strokeWidth={1.5} />
       </svg>
@@ -547,6 +561,30 @@ const AnchorBlockCard: React.FC<AnchorBlockCardProps> = ({ title, side, result, 
               <td className="text-slate-500 py-0.5">Block weight W:</td>
               <td className="text-right font-mono">{result.blockWeight.toFixed(1)} kN</td>
             </tr>
+            <tr className="border-t border-slate-100">
+              <td className="text-slate-500 py-0.5">M<sub>R</sub> resisting (about toe):</td>
+              <td className="text-right font-mono text-emerald-600">{result.resistingMoment.toFixed(1)} kNm</td>
+            </tr>
+            <tr>
+              <td className="text-slate-500 py-0.5">M<sub>O</sub> overturning (about toe):</td>
+              <td className="text-right font-mono text-red-600">{result.overturningMoment.toFixed(1)} kNm</td>
+            </tr>
+            {result.overturningFS !== null && (
+              <tr>
+                <td className="text-slate-500 py-0.5">FS<sub>OT</sub> overturning:</td>
+                <td className={`text-right font-mono font-bold ${result.overturningFS >= 2.0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                  {result.overturningFS.toFixed(2)} {result.overturningFS >= 2.0 ? '✓' : '✗'}
+                </td>
+              </tr>
+            )}
+            <tr>
+              <td className="text-slate-500 py-0.5">Resultant from toe:</td>
+              <td className="text-right font-mono">{result.resultantDistanceFromToe.toFixed(2)} m</td>
+            </tr>
+            <tr>
+              <td className="text-slate-500 py-0.5">Eccentricity e:</td>
+              <td className="text-right font-mono">{result.eccentricity.toFixed(2)} m</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -563,6 +601,20 @@ const AnchorBlockCard: React.FC<AnchorBlockCardProps> = ({ title, side, result, 
             ΣFy: V_D = T·sin(θ) → {result.Vd.toFixed(1)} ≈ {(tension * Math.sin(angleRad)).toFixed(1)} kN
             <span className="text-emerald-600 ml-1">✓</span>
           </div>
+          <div className="pt-1">
+            ΣM<sub>toe</sub>: M_O = H_D·h + V_D·B/2 → {result.overturningMoment.toFixed(1)} ≈{' '}
+            {(result.overturningMomentHorizontal + result.overturningMomentVertical).toFixed(1)} kNm
+            <span className="text-emerald-600 ml-1">✓</span>
+          </div>
+          {result.overturningFS !== null && (
+            <div>
+              FS<sub>OT</sub> = M_R / M_O → {result.resistingMoment.toFixed(1)} / {result.overturningMoment.toFixed(1)} ={' '}
+              {result.overturningFS.toFixed(2)}
+              <span className={result.overturningFS >= 2.0 ? 'text-emerald-600 ml-1' : 'text-red-600 ml-1'}>
+                {result.overturningFS >= 2.0 ? '✓ ≥ 2.0' : '✗ < 2.0'}
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </div>

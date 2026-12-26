@@ -186,6 +186,13 @@ export interface DeadBlockResult {
   blockWeight: number;
   slidingFS: number | null;
   overturningFS: number | null;
+  resistingMoment: number;               // kNm - restoring moment about toe
+  overturningMoment: number;             // kNm - total overturning moment about toe
+  overturningMomentHorizontal: number;   // kNm - H_D x block height
+  overturningMomentVertical: number;     // kNm - V_D x (block width / 2)
+  netVerticalForce: number;              // kN - W - V_D
+  resultantDistanceFromToe: number;      // m - ground resultant location from toe into base
+  eccentricity: number;                  // m - base resultant eccentricity from centre toward toe
   bearingPressureMax: number | null;
   bearingPressureMin: number | null;
 }

@@ -205,6 +205,13 @@ const AnchorCard: React.FC<{ title: string; result: DeadBlockResult | null }> = 
             <StatusBadge status={result.overturningFS >= 2.0 ? 'PASS' : 'FAIL'} />
           </>
         )}
+        <div className="text-[10px] text-slate-400 mt-1 mb-1">Overturning (about toe)</div>
+        <ResultRow label="Resisting Moment M_R" value={result.resistingMoment} unit="kNm" />
+        <ResultRow label="Overturning Moment M_O" value={result.overturningMoment} unit="kNm" />
+        <ResultRow label="↳ from H_D × h" value={result.overturningMomentHorizontal} unit="kNm" />
+        <ResultRow label="↳ from V_D × B/2" value={result.overturningMomentVertical} unit="kNm" />
+        <ResultRow label="Resultant from Toe" value={result.resultantDistanceFromToe} unit="m" />
+        <ResultRow label="Eccentricity e" value={result.eccentricity} unit="m" />
         {result.bearingPressureMax !== null && (
           <ResultRow label="Max Bearing Pressure" value={result.bearingPressureMax} unit="kPa" />
         )}
